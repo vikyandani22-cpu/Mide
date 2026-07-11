@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Kesehatan Mide — Juni 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f7f7f5;--bg3:#f0f0ec;
+  --text:#1a1a1a;--text2:#555;--text3:#888;
+  --border:#e0e0d8;--border2:#c8c8c0;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-text:#791F1F;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;
+  --radius:8px;--radius-lg:12px;
+}
+
+.sb-link{width:100%;text-align:left;background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;}
+
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;background:var(--bg2);color:var(--text);line-height:1.5}
+
+/* Layout */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--bg);border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;overflow-y:auto;flex-shrink:0;z-index:100}
+.main{margin-left:220px;flex:1;min-height:100vh}
+.topbar{background:var(--bg);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.content{padding:24px;max-width:960px}
+
+/* Sidebar */
+.sb-header{padding:20px 16px 12px;border-bottom:1px solid var(--border)}
+.sb-avatar{width:44px;height:44px;border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--blue-text);margin-bottom:10px}
+.sb-name{font-size:14px;font-weight:600;color:var(--text)}
+.sb-meta{font-size:11px;color:var(--text3);line-height:1.6;margin-top:2px}
+.sb-section{padding:8px 12px 4px;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+.sb-nav{list-style:none;padding:0 8px 8px}
+.sb-nav li a,.sb-link{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius);color:var(--text2);text-decoration:none;font-size:13px;cursor:pointer;transition:background .12s}
+.sb-nav li a:hover,.sb-link:hover{background:var(--bg2)}
+.sb-nav li a.active,.sb-link.active{background:var(--blue-bg);color:var(--blue-text);font-weight:500}
+.sb-nav li a .ico,.sb-link .ico{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.sb-nav li a .badge-s,.sb-link .badge-s{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:500}
+.badge-red{background:var(--red-bg);color:var(--red-text)}
+.badge-amber{background:var(--amber-bg);color:var(--amber-text)}
+.badge-green{background:var(--green-bg);color:var(--green-text)}
+.badge-blue{background:var(--blue-bg);color:var(--blue-text)}
+
+/* Topbar */
+.tb-title{font-size:15px;font-weight:600}
+.tb-sub{font-size:12px;color:var(--text3)}
+.status-pill{font-size:12px;padding:4px 12px;border-radius:20px;font-weight:500;background:var(--red-bg);color:var(--red-text);border:1px solid #E24B4A}
+
+/* Pages */
+.page{display:none}
+.page.active{display:block}
+
+/* Metric grid */
+.metrics-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.mc{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.mc-label{font-size:11px;color:var(--text3);margin-bottom:5px;font-weight:500}
+.mc-val{font-size:24px;font-weight:600;line-height:1.1}
+.mc-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.val-red{color:var(--red)}.val-amber{color:var(--amber)}.val-green{color:var(--green)}.val-blue{color:var(--blue)}
+
+/* Cards */
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:14px;overflow:hidden}
+.card-head{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg)}
+.card-body{padding:14px 16px}
+
+/* Alerts */
+.alert{padding:12px 16px;border-radius:var(--radius);margin-bottom:14px;font-size:13px;line-height:1.6;border-left:3px solid;border-radius:0 var(--radius) var(--radius) 0}
+.alert-danger{background:var(--red-bg);border-color:#E24B4A;color:var(--red-text)}
+.alert-warn{background:var(--amber-bg);border-color:#EF9F27;color:var(--amber-text)}
+.alert-success{background:var(--green-bg);border-color:#639922;color:var(--green-text)}
+.alert-info{background:var(--blue-bg);border-color:#378ADD;color:var(--blue-text)}
+
+/* Section title */
+.sec{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin:20px 0 10px;display:flex;align-items:center;gap:6px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Violation table */
+.vtable{width:100%;border-collapse:collapse}
+.vtable tr{border-bottom:1px solid var(--border)}
+.vtable tr:last-child{border-bottom:none}
+.vtable td{padding:9px 12px;font-size:12px;vertical-align:top}
+.vtable .vd{width:75px;font-weight:600;white-space:nowrap}
+.vrow-kritis .vd,.vrow-kritis .vt{background:var(--red-bg)}
+.vrow-kritis .vd{color:var(--red-text)}
+.vrow-warn .vd,.vrow-warn .vt{background:#FFF8E7}
+.vrow-warn .vd{color:var(--amber-text)}
+.vrow-ok .vd,.vrow-ok .vt{background:var(--green-bg)}
+.vrow-ok .vd{color:var(--green-text)}
+
+/* Rec list */
+.rec-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.rec-list li{display:flex;gap:10px;font-size:13px;line-height:1.6}
+.rn{font-weight:700;color:var(--text3);min-width:20px;flex-shrink:0;padding-top:1px}
+
+/* Tags */
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid;font-weight:500}
+.tag-bad{background:var(--red-bg);color:var(--red-text);border-color:#F7C1C1}
+.tag-ok{background:var(--green-bg);color:var(--green-text);border-color:#C0DD97}
+.tag-amber{background:var(--amber-bg);color:var(--amber-text);border-color:#FAC775}
+
+/* Score grid */
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.score-item{padding:10px 12px;border-radius:var(--radius);border:1px solid}
+.si-red{background:var(--red-bg);border-color:#F7C1C1}
+.si-amber{background:var(--amber-bg);border-color:#FAC775}
+.si-green{background:var(--green-bg);border-color:#C0DD97}
+.si-label{font-size:12px;font-weight:600;margin-bottom:3px}
+.si-val{font-size:12px;color:var(--text2)}
+
+/* Gym items */
+.gym-item{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;gap:12px}
+.gym-item:last-child{border-bottom:none}
+.gdate{font-size:12px;font-weight:600;color:var(--blue);min-width:90px;flex-shrink:0;padding-top:1px}
+.gdetail{font-size:12px;color:var(--text);line-height:1.5}
+.gym-hl{background:var(--green-bg)}
+.gym-hl .gdate{color:var(--green-text)}
+.gym-warn{background:var(--red-bg)}
+.gym-warn .gdate{color:var(--red-text)}
+
+/* Progress bars */
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px}
+.prog-lbl{min-width:100px;color:var(--text2)}
+.prog-bar{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px}
+.prog-val{min-width:80px;text-align:right;font-weight:600}
+
+/* Chart */
+.chart-wrap{position:relative;width:100%}
+
+/* Two col */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.two-col{grid-template-columns:1fr}}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--text3);padding:8px 16px 0;margin-bottom:-4px}
+.legend span{display:flex;align-items:center;gap:4px}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* Comparison table */
+.cmp-table{width:100%;border-collapse:collapse}
+.cmp-table th{background:var(--bg3);padding:8px 12px;font-size:12px;font-weight:600;text-align:left;color:var(--text2);border-bottom:1px solid var(--border)}
+.cmp-table td{padding:9px 12px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.5}
+.cmp-table tr:last-child td{border-bottom:none}
+.delta-up{color:var(--red);font-weight:600}
+.delta-down{color:var(--green);font-weight:600}
+.delta-flat{color:var(--amber);font-weight:600}
+
+/* ═══ HEATMAP ═══ */
+.heatmap-wrap{padding:14px 16px;overflow-x:auto}
+.heatmap-grid{display:grid;grid-template-columns:100px repeat(30,1fr);gap:2px;min-width:700px;font-size:10px}
+.hm-label{display:flex;align-items:center;color:var(--text3);font-weight:500;font-size:11px;padding:2px 0}
+.hm-cell{height:26px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;cursor:default;position:relative}
+.hm-cell:hover .hm-tip{display:block}
+.hm-tip{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;font-size:11px;padding:5px 9px;border-radius:5px;white-space:nowrap;z-index:200;pointer-events:none;font-weight:400}
+.hm-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#1a1a1a}
+.hm-empty{background:#f0f0ec;color:transparent}
+.hm-good{background:#97C459;color:#173404}
+.hm-ok{background:#C0DD97;color:#27500A}
+.hm-warn{background:#FAC775;color:#412402}
+.hm-bad{background:#F09595;color:#501313}
+.hm-kritis{background:#E24B4A;color:#fff}
+.hm-none{background:#e8e8e4;color:var(--text3)}
+.hm-luar{background:#B5D4F4;color:#042C53}
+
+.hm-legend{display:flex;gap:12px;flex-wrap:wrap;padding:10px 16px;font-size:11px;border-top:1px solid var(--border)}
+.hm-leg-item{display:flex;align-items:center;gap:5px}
+.hm-leg-box{width:14px;height:14px;border-radius:2px}
+
+/* Food recommend */
+.food-rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.food-rec-grid{grid-template-columns:1fr}}
+.food-rec-card{border-radius:var(--radius-lg);border:1px solid;padding:14px}
+.food-rec-card.red-card{background:var(--red-bg);border-color:#F7C1C1}
+.food-rec-card.green-card{background:var(--green-bg);border-color:#C0DD97}
+.food-rec-title{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.food-rec-title.red-t{color:var(--red-text)}
+.food-rec-title.green-t{color:var(--green-text)}
+.food-rec-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.food-rec-list li{font-size:12px;display:flex;gap:6px;line-height:1.5}
+.food-rec-list li .dot{flex-shrink:0;margin-top:4px;width:6px;height:6px;border-radius:50%}
+.dot-red{background:var(--red)}
+.dot-green{background:var(--green)}
+
+/* Menu standar */
+.menu-table{width:100%;border-collapse:collapse}
+.menu-table th{background:var(--bg3);padding:8px 12px;font-size:12px;font-weight:600;text-align:left;color:var(--text2);border-bottom:1px solid var(--border)}
+.menu-table td{padding:9px 12px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.5}
+.menu-table tr:last-child td{border-bottom:none}
+
+/* Print */
+@media print{.sidebar{display:none}.main{margin-left:0}.topbar{position:static}.page{display:block!important}.page+.page{page-break-before:always}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav class="sidebar">
+  <div class="sb-header">
+    <div class="sb-avatar">M</div>
+    <div class="sb-name">Mide</div>
+    <div class="sb-meta">Perempuan · 75 Tahun<br>Kolesterol · Gula · Ginjal<br>Juni 2026</div>
+  </div>
+  <div class="sb-section">Navigasi</div>
+  <ul class="sb-nav">
+    <li><button class="sb-link active" onclick="nav('ringkasan',this)"><span class="ico">⊞</span> Ringkasan</button></li>
+    <li><button class="sb-link" onclick="nav('banding',this)"><span class="ico">⇄</span> Mei vs Juni <span class="badge-s badge-blue">Baru</span></button></li>
+    <li><button class="sb-link" onclick="nav('gds',this)"><span class="ico">⬡</span> GDS Puasa <span class="badge-s badge-green">−46</span></button></li>
+    <li><button class="sb-link" onclick="nav('kolesterol',this)"><span class="ico">♡</span> Kolesterol <span class="badge-s badge-amber">Stagnan</span></button></li>
+    <li><button class="sb-link" onclick="nav('makan',this)"><span class="ico">⊕</span> Pola Makan <span class="badge-s badge-amber">11×</span></button></li>
+    <li><button class="sb-link" onclick="nav('heatmap',this)"><span class="ico">▦</span> Heatmap Makan</button></li>
+    <li><button class="sb-link" onclick="nav('rekomendasi',this)"><span class="ico">✓</span> Rekomendasi <span class="badge-s badge-green">Baru</span></button></li>
+    <li><button class="sb-link" onclick="nav('gym',this)"><span class="ico">◈</span> Olahraga <span class="badge-s badge-amber">6 sesi</span></button></li>
+    <li><button class="sb-link" onclick="nav('tensi',this)"><span class="ico">↝</span> Tensi <span class="badge-s badge-red">Krisis</span></button></li>
+  </ul>
+  <div class="sb-section">Obat Rutin</div>
+  <ul class="sb-nav">
+    <li><div class="sb-link" style="cursor:default"><span class="ico">●</span> Prorenal 2× sehari</div></li>
+    <li><div class="sb-link" style="cursor:default"><span class="ico">●</span> Glucovance 1× sehari</div></li>
+    <li><div class="sb-link" style="cursor:default"><span class="ico">●</span> Amlodipin 1× pagi</div></li>
+    <li><div class="sb-link" style="cursor:default"><span class="ico">●</span> Atorvastatin 1× malam</div></li>
+  </ul>
+  <div style="padding:16px;font-size:10px;color:var(--text3);border-top:1px solid var(--border);margin-top:8px">
+    Laporan Juni 2026<br>20 hari terpantau + 3 hari luar kota<br>Dibuat oleh sistem pemantauan
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+<div class="topbar">
+  <div>
+    <div class="tb-title">Laporan Aktivitas Harian — Juni 2026</div>
+    <div class="tb-sub">Mide · Lansia 75 Tahun · Kolesterol · Gula Darah · Ginjal</div>
+  </div>
+  <span class="status-pill">⚠ 1 Kejadian Krisis Tensi</span>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════════════════════ RINGKASAN ═══ -->
+<div class="page active" id="page-ringkasan">
+  <div class="alert alert-danger"><strong>Kejadian Kritis 17 Juni:</strong> Tensi sore mencapai 184/80 mmHg — MELEWATI ambang krisis 180 mmHg. Protokol IGD tidak dijalankan. Gym juga dilakukan pagi itu saat tensi 178/78 (melanggar batas aman >170). Terjadi di tengah periode puasa saat obat pagi (Amlodipin) di-skip/digeser.</div>
+  <div class="alert alert-success"><strong>Kemenangan Bulan Ini:</strong> GDS Puasa turun drastis dari rata-rata 189 → 143 mg/dL (−46 poin). 4 dari 7 pengukuran berada di zona normal (&lt;130) — di Mei hanya 1 dari 8. Menu sarapan sederhana (telur rebus + pisang/ubi) terbukti efektif.</div>
+
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">Avg Tensi Pagi</div><div class="mc-val val-red">152 mmHg</div><div class="mc-sub">Mei: 148 · +4 ↑</div></div>
+    <div class="mc"><div class="mc-label">Avg Tensi Sore</div><div class="mc-val val-red">159 mmHg</div><div class="mc-sub">Mei: 157 · 12 hari ≥160</div></div>
+    <div class="mc"><div class="mc-label">Avg GDS Puasa</div><div class="mc-val val-green">143 mg/dL</div><div class="mc-sub">Mei: 189 · −46 ↓↓</div></div>
+    <div class="mc"><div class="mc-label">Avg Kolesterol</div><div class="mc-val val-amber">190 mg/dL</div><div class="mc-sub">Mei: 186 · +4 stagnan</div></div>
+    <div class="mc"><div class="mc-label">Sesi Gym</div><div class="mc-val val-amber">6 sesi</div><div class="mc-sub">Mei: 6 · stagnan</div></div>
+    <div class="mc"><div class="mc-label">Pelanggaran Diet</div><div class="mc-val val-amber">11×</div><div class="mc-sub">Mei: 14 · −3 ↓</div></div>
+  </div>
+
+  <div class="sec">Scorecard per Dimensi</div>
+  <div class="card">
+    <div class="card-body">
+      <div class="score-grid">
+        <div class="score-item si-green"><div class="si-label val-green">GDS Puasa</div><div class="si-val">Rata-rata 143 (−46), 4/7 normal — HIJAU</div></div>
+        <div class="score-item si-red"><div class="si-label val-red">Tensi Sore</div><div class="si-val">Rata-rata 159, 1 krisis (184), 12 hari ≥160 — MERAH</div></div>
+        <div class="score-item si-red"><div class="si-label val-red">Tensi Pagi</div><div class="si-val">Rata-rata 152 (+4), puncak 178 — MERAH</div></div>
+        <div class="score-item si-amber"><div class="si-label val-amber">Kolesterol</div><div class="si-val">Rata-rata 190, stagnan vs Mei — KUNING</div></div>
+        <div class="score-item si-amber"><div class="si-label val-amber">Pola Makan</div><div class="si-val">11 pelanggaran (turun dari 14) — KUNING</div></div>
+        <div class="score-item si-amber"><div class="si-label val-amber">Olahraga & Obat</div><div class="si-val">6 sesi tapi 0 di minggu 1–2; obat pagi terganggu puasa — KUNING</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Target Terukur Juli 2026</div>
+  <div class="card">
+    <div class="card-body">
+      <div class="prog-row"><span class="prog-lbl">GDS avg</span><div class="prog-bar"><div class="prog-fill" style="width:88%;background:#639922"></div></div><span class="prog-val val-green">143 → &lt;130</span></div>
+      <div class="prog-row"><span class="prog-lbl">Kolesterol avg</span><div class="prog-bar"><div class="prog-fill" style="width:52%;background:#EF9F27"></div></div><span class="prog-val val-amber">190 → &lt;170</span></div>
+      <div class="prog-row"><span class="prog-lbl">Tensi sore avg</span><div class="prog-bar"><div class="prog-fill" style="width:58%;background:#E24B4A"></div></div><span class="prog-val val-red">159 → &lt;150</span></div>
+      <div class="prog-row"><span class="prog-lbl">Hari sore ≥160</span><div class="prog-bar"><div class="prog-fill" style="width:25%;background:#E24B4A"></div></div><span class="prog-val val-red">12 → max 3 hari</span></div>
+      <div class="prog-row"><span class="prog-lbl">Sesi gym/bulan</span><div class="prog-bar"><div class="prog-fill" style="width:55%;background:#639922"></div></div><span class="prog-val val-green">6 → 10–12</span></div>
+      <div class="prog-row" style="margin-bottom:0"><span class="prog-lbl">Pelanggaran diet</span><div class="prog-bar"><div class="prog-fill" style="width:45%;background:#EF9F27"></div></div><span class="prog-val val-amber">11 → &lt;5 ×</span></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="sec">Tren Tensi (Sistol)</div>
+      <div class="card">
+        <div class="legend">
+          <span><span class="leg-dot" style="background:#378ADD"></span>Pagi</span>
+          <span><span class="leg-dot" style="background:#E24B4A"></span>Sore</span>
+        </div>
+        <div class="chart-wrap" style="height:160px;padding:8px 12px 12px"><canvas id="cTensiRing" role="img" aria-label="Tren tensi Juni">Pagi avg 152, sore avg 159.</canvas></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec">GDS & Kolesterol vs Target</div>
+      <div class="card">
+        <div class="chart-wrap" style="height:176px;padding:8px 12px 12px"><canvas id="cCombo" role="img" aria-label="GDS dan kolesterol Juni">GDS avg 143, kolesterol avg 190, target 130/170.</canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ MEI VS JUNI ═══ -->
+<div class="page" id="page-banding">
+  <div class="alert alert-info"><strong>Analisis Komparatif Mei → Juni 2026:</strong> Perbaikan besar pada gula darah (−46 poin), perbaikan moderat pada disiplin diet (−3 pelanggaran), namun pemburukan pada tekanan darah (1 kejadian krisis) dan stagnasi pada kolesterol serta frekuensi olahraga.</div>
+
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">GDS Puasa avg</div><div class="mc-val val-green">−46 poin</div><div class="mc-sub">189 → 143 mg/dL</div></div>
+    <div class="mc"><div class="mc-label">Kolesterol avg</div><div class="mc-val val-amber">+4 poin</div><div class="mc-sub">186 → 190 mg/dL</div></div>
+    <div class="mc"><div class="mc-label">Tensi Pagi avg</div><div class="mc-val val-red">+4 poin</div><div class="mc-sub">148 → 152 mmHg</div></div>
+    <div class="mc"><div class="mc-label">Tensi Sore avg</div><div class="mc-val val-red">+2 poin</div><div class="mc-sub">157 → 159 mmHg</div></div>
+    <div class="mc"><div class="mc-label">Puncak Tensi</div><div class="mc-val val-red">175 → 184</div><div class="mc-sub">Melewati ambang krisis</div></div>
+    <div class="mc"><div class="mc-label">Pelanggaran Diet</div><div class="mc-val val-green">−3 kejadian</div><div class="mc-sub">14 → 11</div></div>
+  </div>
+
+  <div class="sec">Grafik Perbandingan Metrik Utama</div>
+  <div class="card">
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#B5B5AD"></span>Mei 2026</span>
+      <span><span class="leg-dot" style="background:#185FA5"></span>Juni 2026</span>
+    </div>
+    <div class="chart-wrap" style="height:220px;padding:8px 16px 16px"><canvas id="cBanding" role="img" aria-label="Perbandingan metrik Mei vs Juni">GDS 189 vs 143, kolesterol 186 vs 190, tensi pagi 148 vs 152, tensi sore 157 vs 159.</canvas></div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="sec">Aktivitas & Kepatuhan</div>
+      <div class="card">
+        <div class="legend">
+          <span><span class="leg-dot" style="background:#B5B5AD"></span>Mei</span>
+          <span><span class="leg-dot" style="background:#185FA5"></span>Juni</span>
+        </div>
+        <div class="chart-wrap" style="height:170px;padding:8px 12px 12px"><canvas id="cBanding2" role="img" aria-label="Perbandingan gym dan pelanggaran">Gym 6 vs 6, pelanggaran 14 vs 11.</canvas></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec">Distribusi GDS per Zona</div>
+      <div class="card">
+        <div class="legend">
+          <span><span class="leg-dot" style="background:#97C459"></span>Normal &lt;130</span>
+          <span><span class="leg-dot" style="background:#FAC775"></span>130–200</span>
+          <span><span class="leg-dot" style="background:#E24B4A"></span>&gt;200</span>
+        </div>
+        <div class="chart-wrap" style="height:170px;padding:8px 12px 12px"><canvas id="cBanding3" role="img" aria-label="Distribusi zona GDS Mei vs Juni">Mei: 1 normal, 3 sedang, 4 tinggi. Juni: 4 normal, 2 sedang, 1 tinggi.</canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Tabel Perbandingan Lengkap</div>
+  <div class="card">
+    <table class="cmp-table">
+      <thead><tr><th>Indikator</th><th>Mei 2026</th><th>Juni 2026</th><th>Δ</th><th>Interpretasi</th></tr></thead>
+      <tbody>
+        <tr><td>GDS Puasa rata-rata</td><td>189 mg/dL</td><td>143 mg/dL</td><td class="delta-down">−46 ▼</td><td>Perbaikan dramatis — pencapaian terbesar Juni</td></tr>
+        <tr><td>GDS &gt;200 mg/dL</td><td>4/8 hari (50%)</td><td>1/7 hari (14%)</td><td class="delta-down">−36% ▼</td><td>Hiperglikemia berat jauh berkurang</td></tr>
+        <tr><td>GDS normal (&lt;130)</td><td>1/8 hari (12.5%)</td><td>4/7 hari (57%)</td><td class="delta-down">+44% ▲</td><td>Mayoritas pengukuran kini normal</td></tr>
+        <tr><td>Kolesterol rata-rata</td><td>186 mg/dL</td><td>190 mg/dL</td><td class="delta-flat">+4 ≈</td><td>Stagnan — momentum penurunan April→Mei hilang</td></tr>
+        <tr><td>Kolesterol &gt;200</td><td>4/8 hari</td><td>3/7 hari</td><td class="delta-flat">≈</td><td>Masih di zona kuning, perlu intervensi ulang</td></tr>
+        <tr><td>Tensi pagi rata-rata</td><td>148 mmHg</td><td>152 mmHg</td><td class="delta-up">+4 ▲</td><td>Memburuk — puncak 178 mmHg (17 Juni)</td></tr>
+        <tr><td>Tensi sore rata-rata</td><td>157 mmHg</td><td>159 mmHg</td><td class="delta-up">+2 ▲</td><td>Memburuk — 12/20 hari ≥160 (Mei: 9/21)</td></tr>
+        <tr><td>Puncak tensi sore</td><td>175/83</td><td>184/80</td><td class="delta-up">+9 ▲</td><td>KRISIS — melewati ambang 180, protokol IGD tidak jalan</td></tr>
+        <tr><td>Sesi gym</td><td>6 sesi</td><td>6 sesi</td><td class="delta-flat">0 ≈</td><td>Stagnan; Juni terkonsentrasi minggu 3–5 saja</td></tr>
+        <tr><td>Ukur tensi pra/pasca gym</td><td>1/6 sesi</td><td>1/6 sesi (parsial)</td><td class="delta-flat">≈</td><td>Standar belum dijalankan konsisten</td></tr>
+        <tr><td>Pelanggaran diet</td><td>14 kejadian</td><td>11 kejadian</td><td class="delta-down">−3 ▼</td><td>Membaik tapi masih 2× lipat dari target &lt;5</td></tr>
+        <tr><td>Kepatuhan obat</td><td>Konsisten</td><td>Terganggu puasa</td><td class="delta-up">▼</td><td>Amlodipin pagi di-skip saat puasa → korelasi krisis tensi</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec">Analisis Sebab-Akibat</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">1.</span><strong>Mengapa GDS membaik drastis:</strong> Sarapan bergeser dari nasi+gorengan ke telur rebus + pisang/ubi. Konsumsi mie turun tajam (hanya 2 kejadian vs 6+ di Mei). Periode puasa 16–25 Juni juga menekan asupan karbohidrat harian. GDS 110–129 tercapai di 4 pengukuran — pola ini harus dikunci sebagai standar.</li>
+    <li><span class="rn">2.</span><strong>Mengapa tensi memburuk:</strong> Selama puasa, Amlodipin (obat tensi pagi) di-skip atau digeser ke malam/sahur tanpa protokol jelas. Akibatnya 17 Juni: pagi 178 → sore 184 (krisis). Ditambah konsumsi natrium tinggi tetap berjalan (sambel goreng, sate, ikan asin/pindang hampir setiap hari).</li>
+    <li><span class="rn">3.</span><strong>Mengapa kolesterol stagnan:</strong> Pelanggaran bergeser jenisnya — dari mie/serabi ke jeroan dan santan (cecek 27 Juni, gepuk paru 29 Juni, opor ayam 2× di 26 & 30 Juni). Tiga pengukuran awal bulan (218, 214, 208) merefleksikan pola makan akhir Mei–awal Juni yang buruk.</li>
+    <li><span class="rn">4.</span><strong>Pola sistemik yang berulang:</strong> Acara sosial tetap menjadi titik lemah (kondangan 4 Juni, ngobeng makam 6 Juni dengan mie goreng+empal). Protokol bekal dari rumah yang direkomendasikan bulan lalu belum dijalankan.</li>
+    <li><span class="rn">5.</span><strong>Kesimpulan strategis:</strong> Fokus Mei (gula darah) berhasil dieksekusi. Fokus Juli harus bergeser ke tensi — khususnya protokol obat saat puasa dan pengurangan natrium — tanpa melepas kemenangan GDS yang sudah diraih.</li>
+  </ul></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ GDS ═══ -->
+<div class="page" id="page-gds">
+  <div class="alert alert-success"><strong>Pencapaian Juni:</strong> Rata-rata GDS turun 189 → 143 mg/dL (−46 poin). 4 dari 7 pengukuran normal (&lt;130). Target &lt;130 mg/dL kini realistis untuk Juli.</div>
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">Rata-rata Juni</div><div class="mc-val val-green">143 mg/dL</div><div class="mc-sub">Mei: 189 · −46 ↓</div></div>
+    <div class="mc"><div class="mc-label">Tertinggi</div><div class="mc-val val-red">201 mg/dL</div><div class="mc-sub">8 Juni</div></div>
+    <div class="mc"><div class="mc-label">Terendah</div><div class="mc-val val-green">110 mg/dL</div><div class="mc-sub">27 Juni — normal!</div></div>
+    <div class="mc"><div class="mc-label">Di atas 200</div><div class="mc-val val-amber">1/7 hari</div><div class="mc-sub">Mei: 4/8 hari</div></div>
+    <div class="mc"><div class="mc-label">Normal (&lt;130)</div><div class="mc-val val-green">4/7 hari</div><div class="mc-sub">57% · Mei: 12.5%</div></div>
+  </div>
+  <div class="sec">Tren GDS Sepanjang Juni</div>
+  <div class="card">
+    <div class="chart-wrap" style="height:200px;padding:12px 16px"><canvas id="cGds" role="img" aria-label="Tren GDS Juni 2026">Nilai: 166 201 111 122 129 160 110.</canvas></div>
+  </div>
+  <div class="sec">History Pengukuran</div>
+  <div class="card">
+    <table class="vtable">
+      <tr class="vrow-warn"><td class="vd">3 Juni</td><td class="vt">GDS 166 — Membawa beban pola makan akhir Mei. Hari itu sendiri: sarapan nasi+ayam goreng, malam ganda (nasi berkat 15.30 + lontong sate 17.30).</td></tr>
+      <tr class="vrow-kritis"><td class="vd">8 Juni</td><td class="vt">GDS 201 — Satu-satunya &gt;200 di Juni. Dampak akumulasi: mie goreng+empal di acara ngobeng (6 Juni) + tahu sumedang+lontong pagi itu.</td></tr>
+      <tr class="vrow-ok"><td class="vd">12 Juni</td><td class="vt">GDS 111 — SANGAT BAIK. Setelah cek lab (puasa 9 Juni) dan hari-hari luar kota dengan makan terkontrol. Catatan: mie koclok siang harinya berisiko merusak capaian ini.</td></tr>
+      <tr class="vrow-ok"><td class="vd">16 Juni</td><td class="vt">GDS 122 — Normal. Diukur sore saat berpuasa penuh — nilai rendah sebagian dipengaruhi kondisi puasa, tetap indikasi positif.</td></tr>
+      <tr class="vrow-ok"><td class="vd">20 Juni</td><td class="vt">GDS 129 — Batas normal. Masih dalam periode puasa. Menu buka konsisten sederhana (nasi + pepes ikan + sate kentang).</td></tr>
+      <tr class="vrow-warn"><td class="vd">24 Juni</td><td class="vt">GDS 160 — Naik meski puasa. Kemungkinan efek porsi buka yang lebih besar + buah manis (kesemek, mangga) berturut-turut saat buka.</td></tr>
+      <tr class="vrow-ok"><td class="vd">27 Juni</td><td class="vt">GDS 110 — TERENDAH JUNI. Sarapan nasi uduk+telur. Bukti kontrol gula sudah jauh lebih stabil dibanding Mei.</td></tr>
+    </table>
+  </div>
+  <div class="alert alert-info" style="margin-top:14px"><strong>Catatan Metodologi:</strong> 3 pengukuran (16, 20, 24 Juni) dilakukan sore hari saat Mide berpuasa penuh — bukan GDS puasa pagi standar. Nilai cenderung lebih rendah karena puasa seharian. Untuk Juli, standarkan kembali pengukuran pagi sebelum makan pertama agar tren dapat dibandingkan apple-to-apple.</div>
+  <div class="sec">Rekomendasi</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">1.</span>Kunci menu sarapan pemenang: telur rebus + pisang/ubi. Terbukti menghasilkan GDS 110–129 di 4 pengukuran Juni.</li>
+    <li><span class="rn">2.</span>Eliminasi 2 kejadian mie yang tersisa (mie koclok 12 Juni, mie goreng acara 6 Juni) — target Juli: nol konsumsi mie.</li>
+    <li><span class="rn">3.</span>Standarkan waktu ukur: GDS puasa pagi (sebelum makan pertama), 4×/minggu — Senin, Selasa, Kamis, Sabtu.</li>
+    <li><span class="rn">4.</span>Waspadai buah manis saat buka puasa (mangga, kesemek) — batasi 1 porsi kecil; korelasi dengan GDS 160 pada 24 Juni.</li>
+    <li><span class="rn">5.</span>Target Juli: rata-rata &lt;130 mg/dL, nol pengukuran &gt;180. Jika tercapai, diskusikan evaluasi dosis Glucovance dengan dokter.</li>
+  </ul></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ KOLESTEROL ═══ -->
+<div class="page" id="page-kolesterol">
+  <div class="alert alert-warn"><strong>Momentum Hilang:</strong> Setelah turun 216 → 186 di Mei, kolesterol Juni stagnan di 190 (+4). Penyebab utama: pelanggaran bergeser dari mie/serabi ke jeroan (cecek, gepuk paru) dan santan (opor 2×).</div>
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">Rata-rata Juni</div><div class="mc-val val-amber">190 mg/dL</div><div class="mc-sub">Target &lt;170</div></div>
+    <div class="mc"><div class="mc-label">vs Mei</div><div class="mc-val val-amber">+4 poin</div><div class="mc-sub">Mei avg: 186 · stagnan</div></div>
+    <div class="mc"><div class="mc-label">Tertinggi</div><div class="mc-val val-red">218 mg/dL</div><div class="mc-sub">3 Juni</div></div>
+    <div class="mc"><div class="mc-label">Terendah</div><div class="mc-val val-green">152 mg/dL</div><div class="mc-sub">12 Juni</div></div>
+    <div class="mc"><div class="mc-label">Di atas 200</div><div class="mc-val val-red">3/7 hari</div><div class="mc-sub">43% pengukuran</div></div>
+  </div>
+  <div class="sec">Tren Kolesterol Juni</div>
+  <div class="card">
+    <div class="chart-wrap" style="height:200px;padding:12px 16px"><canvas id="cChol" role="img" aria-label="Tren kolesterol Juni">Nilai: 218 214 152 208 187 169 181.</canvas></div>
+  </div>
+  <div class="sec">History Pengukuran</div>
+  <div class="card">
+    <table class="vtable">
+      <tr class="vrow-kritis"><td class="vd">3 Juni</td><td class="vt">Chol 218 — Tertinggi Juni. Membawa beban akhir Mei (opor, mie 2× saat Iduladha) + hari itu: ayam goreng, lontong sate ayam.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">8 Juni</td><td class="vt">Chol 214 — Dampak mie goreng + empal + kerupuk di acara ngobeng makam (6 Juni) + dendeng otot (4 Juni). Lemak jenuh akumulatif.</td></tr>
+      <tr class="vrow-ok"><td class="vd">12 Juni</td><td class="vt">Chol 152 — TERBAIK JUNI. Setelah cek lab + hari-hari luar kota dengan konsumsi minimal. Bukti tubuh merespons cepat saat asupan lemak dijaga.</td></tr>
+      <tr class="vrow-warn"><td class="vd">16 Juni</td><td class="vt">Chol 208 — Naik kembali. Serabi blondo (santan+gula) sebagai cemilan buka + pola makan pasca-Pekalongan tidak tercatat lengkap.</td></tr>
+      <tr class="vrow-warn"><td class="vd">20 Juni</td><td class="vt">Chol 187 — Zona kuning. Menu buka relatif bersih (pepes ikan) tapi sambel goreng hampir setiap hari menyumbang lemak.</td></tr>
+      <tr class="vrow-ok"><td class="vd">24 Juni</td><td class="vt">Chol 169 — Menyentuh target. Efek positif rangkaian buka puasa sederhana (rujak pecak, sambel godog, pepes ikan).</td></tr>
+      <tr class="vrow-warn"><td class="vd">27 Juni</td><td class="vt">Chol 181 — Naik lagi. Opor ayam (26 Juni) + docang + nasi uduk (santan) 27 Juni pagi. Cecek malam 27 Juni berisiko menaikkan angka awal Juli.</td></tr>
+    </table>
+  </div>
+  <div class="sec">Rekomendasi</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">1.</span>Zero toleransi jeroan: cecek (27 Juni) dan gepuk paru (29 Juni) adalah pantangan keras ginjal + kolesterol yang muncul kembali setelah bulan lalu sudah diperingatkan.</li>
+    <li><span class="rn">2.</span>Opor ayam muncul 2× dalam 5 hari terakhir Juni (26 & 30) — santan kental harus diganti kuah bening/pepes. Tolak atau ambil lauknya saja tanpa kuah.</li>
+    <li><span class="rn">3.</span>Kurangi frekuensi sambel goreng dan gorengan sarapan (pisang goreng, tahu sumedang) — sumber lemak harian tersembunyi paling konsisten di Juni.</li>
+    <li><span class="rn">4.</span>Atorvastatin malam sudah konsisten sepanjang Juni (termasuk saat puasa, diminum saat buka) — pertahankan.</li>
+    <li><span class="rn">5.</span>Target Juli: rata-rata &lt;170 mg/dL, maksimal 1 pengukuran &gt;200. Frekuensi cek 1×/minggu, pagi setelah puasa 10 jam.</li>
+  </ul></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ POLA MAKAN ═══ -->
+<div class="page" id="page-makan">
+  <div class="alert alert-danger"><strong>3 Pantangan Berlaku Bersamaan:</strong> Ginjal = batasi fosfor, kalium, natrium. Kolesterol = batasi lemak jenuh. Gula = kontrol indeks glikemik ketat.</div>
+  <div class="alert alert-success"><strong>Progres:</strong> Pelanggaran turun 14 → 11 kejadian. Konsumsi mie turun drastis (6+ kejadian di Mei → 2 di Juni). Namun pelanggaran bergeser ke jeroan & santan yang lebih berbahaya bagi ginjal.</div>
+  <div class="sec">Pelanggaran Pola Makan Juni (11 Kejadian)</div>
+  <div class="card">
+    <table class="vtable">
+      <tr class="vrow-warn"><td class="vd">3 Juni</td><td class="vt">Sarapan nasi+ayam goreng. Makan malam GANDA: nasi berkat 15.30 + lontong sate ayam 17.30. Natrium tinggi → tensi sore 169/80.</td></tr>
+      <tr class="vrow-warn"><td class="vd">4 Juni</td><td class="vt">Nasi prasmanan kondangan (lauk tak terkontrol) sebagai sarapan kedua + dendeng otot malam (daging olahan, natrium+pengawet).</td></tr>
+      <tr class="vrow-warn"><td class="vd">5 Juni</td><td class="vt">Nasi ayam penyet (gorengan + sambel). Tensi sore 160/79 — batas Stage 2.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">6 Juni</td><td class="vt">MIE GORENG + EMPAL + KERUPUK di acara ngobeng makam buyut Trusmi. Pola acara sosial berulang — protokol bekal tidak dijalankan. GDS 201 dua hari kemudian.</td></tr>
+      <tr class="vrow-warn"><td class="vd">8 Juni</td><td class="vt">Tahu sumedang (gorengan) + lontong sarapan. Sarapan ganda dengan nasi berkat + sambel goreng jam 10.00.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">12 Juni</td><td class="vt">MIE KOCLOK — pelanggaran paling konsisten lintas bulan, muncul kembali. Ironis: pagi itu GDS 111 (terbaik), langsung dipertaruhkan siang harinya.</td></tr>
+      <tr class="vrow-warn"><td class="vd">16 Juni</td><td class="vt">Serabi blondo (santan+gula) sebagai cemilan buka puasa. Ditambah obat pagi & siang di-skip karena puasa tanpa protokol pengganti.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">26 Juni</td><td class="vt">Docang (sarapan kedua) + OPOR AYAM malam (santan kental). Tensi sore 167/78.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">27 Juni</td><td class="vt">Nasi uduk (santan) sarapan + CECEK MASAK PUTIH malam = pantangan keras ginjal (fosfor tinggi) yang sudah diperingatkan sejak Mei.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">29 Juni</td><td class="vt">GEPUK PARU makan siang = jeroan, pantangan keras ginjal + kolesterol. Ditambah pisang goreng sarapan.</td></tr>
+      <tr class="vrow-warn"><td class="vd">30 Juni</td><td class="vt">OPOR AYAM (kedua kali dalam 5 hari) + pisang goreng sarapan. Menutup bulan dengan santan — berisiko menaikkan kolesterol awal Juli.</td></tr>
+    </table>
+  </div>
+  <div class="sec">Pergeseran Pola Pelanggaran Mei → Juni</div>
+  <div class="card">
+    <table class="menu-table">
+      <thead><tr><th>Kategori</th><th>Mei</th><th>Juni</th><th>Tren</th></tr></thead>
+      <tbody>
+        <tr><td>Mie (semua jenis)</td><td>6+ kejadian</td><td>2 kejadian</td><td><span class="delta-down">▼ Membaik signifikan</span></td></tr>
+        <tr><td>Serabi manis</td><td>4 kejadian</td><td>1 kejadian</td><td><span class="delta-down">▼ Membaik</span></td></tr>
+        <tr><td>Jeroan (cecek, paru, sumsum)</td><td>3 kejadian</td><td>2 kejadian</td><td><span class="delta-flat">≈ Masih muncul — paling berbahaya untuk ginjal</span></td></tr>
+        <tr><td>Santan kental (opor, nasi uduk, docang)</td><td>2 kejadian</td><td>4 kejadian</td><td><span class="delta-up">▲ MEMBURUK — pengganti pelanggaran lama</span></td></tr>
+        <tr><td>Makanan acara tak terkontrol</td><td>4 kejadian</td><td>2 kejadian</td><td><span class="delta-down">▼ Membaik tapi protokol bekal belum jalan</span></td></tr>
+        <tr><td>Gorengan (pisang goreng, tahu, ayam)</td><td>3 kejadian</td><td>5 kejadian</td><td><span class="delta-up">▲ Memburuk — jadi kebiasaan sarapan baru</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sec">Daftar Pantangan Permanen</div>
+  <div class="card"><div class="card-body"><div class="tags">
+    <span class="tag tag-bad">Mie (semua jenis)</span><span class="tag tag-bad">Serabi manis</span><span class="tag tag-bad">Jeroan/kikil/paru/cecek</span><span class="tag tag-bad">Santan kental (opor/nasi uduk)</span><span class="tag tag-bad">Bakso</span><span class="tag tag-bad">Dendeng/daging olahan</span><span class="tag tag-bad">Gorengan berulang</span><span class="tag tag-bad">Docang</span><span class="tag tag-bad">Lontong (sering)</span><span class="tag tag-bad">Sambel goreng (tiap hari)</span><span class="tag tag-bad">Kue kering manis</span>
+  </div></div></div>
+  <div class="sec">Makanan Positif yang Harus Dipertahankan</div>
+  <div class="card"><div class="card-body"><div class="tags">
+    <span class="tag tag-ok">Telur rebus + pisang/ubi</span><span class="tag tag-ok">Pepes ikan</span><span class="tag tag-ok">Rujak pecak</span><span class="tag tag-ok">Sambel godog sayuran</span><span class="tag tag-ok">Rujak uleg</span><span class="tag tag-ok">Sate kentang (porsi wajar)</span><span class="tag tag-ok">Ikan pindang/bandeng</span><span class="tag tag-ok">Buah mangga (1 porsi kecil)</span><span class="tag tag-ok">Tahu (non-goreng)</span><span class="tag tag-ok">Ubi ungu + telur</span><span class="tag tag-ok">Bubur (tanpa pelengkap asin)</span>
+  </div></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ HEATMAP ═══ -->
+<div class="page" id="page-heatmap">
+  <div class="alert alert-info">Heatmap menampilkan kualitas pola makan setiap hari di Juni 2026. Klik sel untuk melihat detail makanan. Warna merah = hari dengan pelanggaran berat, hijau = hari bersih, biru = luar kota.</div>
+
+  <div class="sec">Heatmap Kualitas Makan Harian — Juni 2026</div>
+  <div class="card">
+    <div class="heatmap-wrap">
+      <div class="heatmap-grid" id="hmGrid"></div>
+    </div>
+    <div class="hm-legend">
+      <div class="hm-leg-item"><div class="hm-leg-box hm-good"></div><span>Sangat baik</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-ok"></div><span>Baik</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-warn"></div><span>Pelanggaran ringan</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-bad"></div><span>Pelanggaran</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-kritis"></div><span>Kritis</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-luar"></div><span>Luar kota</span></div>
+      <div class="hm-leg-item"><div class="hm-leg-box hm-none"></div><span>Tidak ada data</span></div>
+    </div>
+  </div>
+
+  <div class="sec">Detail Harian (Klik Tanggal di Heatmap)</div>
+  <div class="card" id="hmDetail">
+    <div class="card-body" style="color:var(--text3);font-size:13px;text-align:center;padding:24px">Klik tanggal pada heatmap di atas untuk melihat detail makanan hari tersebut.</div>
+  </div>
+
+  <div class="sec">Pola Temuan dari Heatmap</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">→</span>Minggu pertama (1–7 Juni): pelanggaran hampir setiap hari terpantau — pola makan terburuk Juni, sejalan dengan Chol 218 dan 214 di awal bulan.</li>
+    <li><span class="rn">→</span>Minggu kedua (8–14 Juni): membaik setelah cek lab, tapi mie koclok 12 Juni merusak hari GDS terbaik (111).</li>
+    <li><span class="rn">→</span>Periode puasa (16–25 Juni): pola makan paling bersih Juni — menu buka sederhana konsisten. NAMUN tensi justru memburuk karena obat pagi terganggu.</li>
+    <li><span class="rn">→</span>Akhir bulan (26–30 Juni): kemunduran beruntun — opor 2×, cecek, gepuk paru, docang dalam 5 hari. Pola "pelonggaran pasca-puasa" harus diantisipasi.</li>
+    <li><span class="rn">→</span>Acara sosial tetap titik lemah sistemik: kondangan (4 Juni) dan ngobeng makam (6 Juni) keduanya menghasilkan pelanggaran.</li>
+  </ul></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ REKOMENDASI ═══ -->
+<div class="page" id="page-rekomendasi">
+  <div class="alert alert-info"><strong>Rencana Aksi Juli 2026</strong> — berdasarkan analisis 23 hari data aktivitas Juni. Prioritas bergeser: gula darah sudah terkendali, fokus utama Juli adalah TENSI dan protokol obat.</div>
+
+  <div class="sec">Prioritas 1 — Protokol Obat Saat Puasa (BARU & MENDESAK)</div>
+  <div class="card"><div class="card-body">
+    <div class="alert alert-danger" style="margin-bottom:12px"><strong>Akar Masalah Krisis 17 Juni:</strong> Amlodipin (obat tensi, jadwal pagi) di-skip/digeser saat puasa 16–25 Juni tanpa protokol dokter. Hasilnya tensi 178 pagi → 184 sore (krisis). Ini masalah sistem, bukan kepatuhan.</div>
+    <ul class="rec-list">
+      <li><span class="rn">1.</span>Konsultasi dokter SEBELUM periode puasa berikutnya: minta jadwal resmi — umumnya Amlodipin dipindah ke waktu sahur (efek 24 jam), Glucovance disesuaikan ke buka. Jangan improvisasi sendiri.</li>
+      <li><span class="rn">2.</span>Saat puasa: tensi wajib diukur 3× (pagi, menjelang buka, sebelum tidur) karena risiko fluktuasi lebih tinggi.</li>
+      <li><span class="rn">3.</span>Aturan mutlak: jika tensi pagi &gt;170 saat puasa → batalkan puasa hari itu untuk minum obat. Kesehatan adalah uzur syar'i yang sah.</li>
+    </ul>
+  </div></div>
+
+  <div class="sec">Prioritas 2 — Penegakan Protokol Krisis Tensi</div>
+  <div class="card"><div class="card-body">
+    <div class="alert alert-danger" style="margin-bottom:12px"><strong>LARANGAN:</strong> 17 Juni tensi 184/80 (di atas ambang krisis 180) TIDAK dieskalasi ke IGD, dan gym tetap dilakukan saat tensi pagi 178 (batas aman: tidak gym jika &gt;170). Kedua protokol yang sudah ditetapkan bulan lalu dilanggar.</div>
+    <ul class="rec-list">
+      <li><span class="rn">1.</span>Tensi &gt;180 mmHg kapanpun → IGD segera, tanpa pengecualian, tanpa menunggu pengukuran ulang membaik.</li>
+      <li><span class="rn">2.</span>Tensi pagi &gt;170 → gym DIBATALKAN hari itu, istirahat total, hubungi dokter.</li>
+      <li><span class="rn">3.</span>Caregiver diberi wewenang eksplisit untuk mengeksekusi protokol ini meskipun Mide menolak — sama seperti kasus tensi tersembunyi di April.</li>
+      <li><span class="rn">4.</span>Tensi sore &gt;170 (terjadi 2× di Juni: 171 pada 9 Juni, 184 pada 17 Juni) → lapor keluarga hari itu juga + ukur ulang 30 menit.</li>
+    </ul>
+  </div></div>
+
+  <div class="sec">Prioritas 3 — Konsolidasi Kemenangan GDS</div>
+  <div class="food-rec-grid">
+    <div class="food-rec-card green-card">
+      <div class="food-rec-title green-t">✓ Formula Terbukti Juni (Kunci sebagai Standar)</div>
+      <ul class="food-rec-list">
+        <li><span class="dot dot-green"></span><strong>Sarapan:</strong> Telur rebus + pisang/ubi — menghasilkan GDS 110–129</li>
+        <li><span class="dot dot-green"></span><strong>Makan malam:</strong> Nasi porsi kecil + pepes ikan / rujak pecak / sambel godog sayuran</li>
+        <li><span class="dot dot-green"></span>Konsumsi mie turun 6+ → 2 kejadian — dorong ke NOL di Juli</li>
+        <li><span class="dot dot-green"></span>Pepes ikan & ikan pindang sebagai protein utama</li>
+        <li><span class="dot dot-green"></span>Rujak uleg / rujak pecak sebagai menu siang rutin</li>
+        <li><span class="dot dot-green"></span>Buah: mangga/kesemek maksimal 1 porsi kecil per hari</li>
+      </ul>
+    </div>
+    <div class="food-rec-card red-card">
+      <div class="food-rec-title red-t">⊘ Ancaman Baru yang Muncul di Juni</div>
+      <ul class="food-rec-list">
+        <li><span class="dot dot-red"></span>Santan naik 2 → 4 kejadian: opor (2×), nasi uduk, docang</li>
+        <li><span class="dot dot-red"></span>Jeroan kembali: cecek (27/6), gepuk paru (29/6) — pantangan ginjal terberat</li>
+        <li><span class="dot dot-red"></span>Gorengan jadi kebiasaan sarapan baru: pisang goreng 3×, tahu sumedang, ayam goreng/penyet</li>
+        <li><span class="dot dot-red"></span>Sambel goreng hampir setiap makan malam — natrium harian tersembunyi</li>
+        <li><span class="dot dot-red"></span>Makan malam ganda / terlalu awal (nasi berkat 15.30 lalu makan lagi 17.30)</li>
+        <li><span class="dot dot-red"></span>Pelonggaran pasca-puasa: 5 hari terakhir Juni = 4 hari pelanggaran</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">Prioritas 4 — Jadwal Pemantauan Medis Juli</div>
+  <div class="card">
+    <table class="menu-table">
+      <thead><tr><th>Pemeriksaan</th><th>Realisasi Juni</th><th>Rekomendasi Juli</th><th>Waktu Ideal</th></tr></thead>
+      <tbody>
+        <tr><td>GDS Puasa</td><td>7× (3 di antaranya sore saat puasa)</td><td><strong>4×/minggu, standar pagi</strong></td><td>Sebelum makan pertama</td></tr>
+        <tr><td>Kolesterol</td><td>7× (baik)</td><td><strong>1×/minggu (pertahankan)</strong></td><td>Pagi, puasa 10 jam</td></tr>
+        <tr><td>Tensi Pagi</td><td>19 hari</td><td>Setiap hari terpantau</td><td>Pukul 06.00–07.00</td></tr>
+        <tr><td>Tensi Sore</td><td>20 hari</td><td>Setiap hari terpantau</td><td>Pukul 16.00–17.00</td></tr>
+        <tr><td>Tensi pra/pasca gym</td><td>1/6 sesi (parsial, 17 Juni)</td><td><strong>Setiap sesi (wajib mutlak)</strong></td><td>5 menit sebelum & sesudah</td></tr>
+        <tr><td>Konsultasi dokter</td><td>Cek lab 9 Juni (hasil belum dilaporkan)</td><td><strong>1× wajib: evaluasi tensi + protokol puasa</strong></td><td>Awal Juli</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec">Prioritas 5 — Program Olahraga Juli</div>
+  <div class="card"><div class="card-body">
+    <div class="alert alert-warn" style="margin-bottom:12px"><strong>Catatan Juni:</strong> 6 sesi semuanya terkonsentrasi di 17–29 Juni. Minggu 1–2 = NOL sesi. Distribusi harus merata: minimal 2 sesi setiap minggu, tidak boleh ada minggu kosong.</div>
+    <ul class="rec-list">
+      <li><span class="rn">1.</span>Jadwal tetap Senin–Rabu–Jumat (3×/minggu = 12–13 sesi/bulan). Juni membuktikan pola ini bisa jalan (22, 24, 26, 29 Juni beruntun).</li>
+      <li><span class="rn">2.</span>Wajib ukur tensi pra/pasca setiap sesi — data 7 Mei (−18 poin) adalah bukti klinis paling berharga, tapi belum pernah direplikasi secara sistematis.</li>
+      <li><span class="rn">3.</span>JANGAN gym jika tensi pagi &gt;170 (dilanggar 17 Juni saat tensi 178). Ganti dengan istirahat + lapor dokter.</li>
+      <li><span class="rn">4.</span>Saat luar kota (Juni ada 3 hari): jalan kaki 20–30 menit pagi sebagai pengganti. Jangan nol aktivitas.</li>
+    </ul>
+  </div></div>
+
+  <div class="sec">Target Kuantitatif Juli 2026</div>
+  <div class="card"><div class="card-body">
+    <div class="prog-row"><span class="prog-lbl">GDS avg</span><div class="prog-bar"><div class="prog-fill" style="width:88%;background:#639922"></div></div><span class="prog-val val-green">143 → &lt;130 mg/dL</span></div>
+    <div class="prog-row"><span class="prog-lbl">GDS &gt;180</span><div class="prog-bar"><div class="prog-fill" style="width:80%;background:#97C459"></div></div><span class="prog-val val-green">1 hari → 0 hari</span></div>
+    <div class="prog-row"><span class="prog-lbl">Kolesterol avg</span><div class="prog-bar"><div class="prog-fill" style="width:52%;background:#EF9F27"></div></div><span class="prog-val val-amber">190 → &lt;170 mg/dL</span></div>
+    <div class="prog-row"><span class="prog-lbl">Tensi sore avg</span><div class="prog-bar"><div class="prog-fill" style="width:58%;background:#E24B4A"></div></div><span class="prog-val val-red">159 → &lt;150 mmHg</span></div>
+    <div class="prog-row"><span class="prog-lbl">Hari sore ≥160</span><div class="prog-bar"><div class="prog-fill" style="width:25%;background:#E24B4A"></div></div><span class="prog-val val-red">12 → max 3 hari</span></div>
+    <div class="prog-row"><span class="prog-lbl">Kejadian &gt;180</span><div class="prog-bar"><div class="prog-fill" style="width:15%;background:#E24B4A"></div></div><span class="prog-val val-red">1 → 0 (mutlak)</span></div>
+    <div class="prog-row"><span class="prog-lbl">Sesi gym</span><div class="prog-bar"><div class="prog-fill" style="width:55%;background:#639922"></div></div><span class="prog-val val-green">6 → 10–12 sesi</span></div>
+    <div class="prog-row" style="margin-bottom:0"><span class="prog-lbl">Pelanggaran diet</span><div class="prog-bar"><div class="prog-fill" style="width:45%;background:#EF9F27"></div></div><span class="prog-val val-amber">11 → &lt;5 ×</span></div>
+  </div></div>
+</div>
+
+<!-- ═══════════════════════════════════ GYM ═══ -->
+<div class="page" id="page-gym">
+  <div class="alert alert-warn"><strong>Stagnan & Tidak Merata:</strong> 6 sesi (sama dengan Mei) tapi semuanya di paruh kedua bulan (17–29 Juni). Minggu 1–2 nol aktivitas. Ditambah pelanggaran protokol: sesi 17 Juni dilakukan saat tensi 178 mmHg (batas aman: tidak gym jika &gt;170).</div>
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">Total Sesi Juni</div><div class="mc-val val-amber">6 sesi</div><div class="mc-sub">Mei: 6 · stagnan</div></div>
+    <div class="mc"><div class="mc-label">Target Ideal</div><div class="mc-val val-amber">3×/minggu</div><div class="mc-sub">10–12 sesi/bulan</div></div>
+    <div class="mc"><div class="mc-label">Minggu Aktif</div><div class="mc-val val-amber">3/5 minggu</div><div class="mc-sub">Minggu 1–2 kosong</div></div>
+    <div class="mc"><div class="mc-label">Pelanggaran Protokol</div><div class="mc-val val-red">1 sesi</div><div class="mc-sub">17 Juni: gym saat tensi 178</div></div>
+  </div>
+  <div class="sec">Detail Sesi Gym Juni 2026</div>
+  <div class="card">
+    <div class="gym-item gym-warn"><div class="gdate">17 Juni · Rabu</div><div class="gdetail"><strong>PELANGGARAN PROTOKOL:</strong> Dilakukan saat tensi pagi 178/78 (batas aman &gt;170 = tidak boleh gym). High knee glute stretch, butt kick, step jack, calf raises + chair squat 3×10, good morning, Y/T/I rubber band 3×10, seated leg raises 4×12, Russian twist 4×10. Tensi 09.00 masih 172/76, sore memuncak 184/80.</div></div>
+    <div class="gym-item gym-hl"><div class="gdate">19 Juni · Jumat</div><div class="gdetail">Glute & quad stretch, high kick, leg abductor 3×12 (8kg), leg adductor 3×12 (8kg), calf raises 3×10, rotator cuff stretch 4×10, Pallof press 4×10, supine knee march 3×10, toe tap 3×10. Tensi sore 137/63 — TERBAIK JUNI, indikasi kuat efek positif gym saat tensi awal terkendali.</div></div>
+    <div class="gym-item"><div class="gdate">22 Juni · Senin</div><div class="gdetail">High kick, leg side to side, leg extension rubber band 3×10, sit to stand 3×12, calf raises 3×12, T & I rubber band 3×12, cable wood chop 3×10. Catatan: tensi pagi 160, sore 168 — hari puasa, obat pagi terganggu.</div></div>
+    <div class="gym-item"><div class="gdate">24 Juni · Rabu</div><div class="gdetail">Step jack, leg abductor 4×10 (plate 1), leg adductor 4×10 (plate 1), rotator cuff stretch 4×10, scaled inverted row 4×8, scaled single arm press 4×10 (0.75kg), toe tap 3×12. Full body ringan, sesuai kondisi puasa.</div></div>
+    <div class="gym-item"><div class="gdate">26 Juni · Jumat</div><div class="gdetail">Glute & quad stretch, step up/down 3×10, wide grip lat pulldown 4×10 (15kg), cable row 4×12 (15kg), shoulder press 4×10 (1.25kg), tricep press down 4×10 (10kg). Upper body dominan. Baik.</div></div>
+    <div class="gym-item"><div class="gdate">29 Juni · Senin</div><div class="gdetail">Glute & quad stretch, air squat 2×10, goblet squat 2×10 (2.5kg), DB fly 3×10 (1.25kg), DB front lateral 4×10 (1.25kg), upright row 3×10 (2.5kg), elevated push up 3×12. Variasi baik, konsistensi Senin–Rabu–Jumat mulai terbentuk.</div></div>
+  </div>
+  <div class="sec">Rekomendasi</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">1.</span>Replikasi pola 19–29 Juni (Senin–Rabu–Jumat konsisten) ke sepanjang bulan Juli — target 10–12 sesi, tidak ada minggu nol.</li>
+    <li><span class="rn">2.</span>Aturan mutlak: cek tensi SEBELUM gym. Jika &gt;170 → batal. Pelanggaran 17 Juni tidak boleh terulang — gym saat hipertensi berat berisiko stroke pada lansia.</li>
+    <li><span class="rn">3.</span>Ukur tensi pra/pasca setiap sesi. Data 19 Juni (sore 137 pasca-gym) menunjukkan potensi efek positif — perlu data sistematis untuk dokter.</li>
+    <li><span class="rn">4.</span>Saat puasa: pindahkan gym ke sore menjelang buka atau turunkan intensitas — gym pagi saat puasa + obat di-skip adalah kombinasi berisiko.</li>
+    <li><span class="rn">5.</span>Hari luar kota: jalan kaki 20–30 menit sebagai substitusi wajib.</li>
+  </ul></div></div>
+</div>
+
+<!-- ═══════════════════════════════════ TENSI ═══ -->
+<div class="page" id="page-tensi">
+  <div class="alert alert-danger"><strong>KEJADIAN KRISIS 17 JUNI:</strong> Sore 184/80 mmHg — MELEWATI ambang krisis 180. Protokol IGD tidak dijalankan. Rangkaian hari itu: pagi 178/78 → tetap gym (pelanggaran) → 09.00 masih 172/76 → sore 184/80. Konteks: hari ke-2 puasa, Amlodipin pagi di-skip.</div>
+  <div class="metrics-row">
+    <div class="mc"><div class="mc-label">Avg Pagi (Sistol)</div><div class="mc-val val-red">152 mmHg</div><div class="mc-sub">18/19 hari &gt;140 · Mei: 148</div></div>
+    <div class="mc"><div class="mc-label">Avg Sore (Sistol)</div><div class="mc-val val-red">159 mmHg</div><div class="mc-sub">12/20 hari ≥160 · Mei: 157</div></div>
+    <div class="mc"><div class="mc-label">Tertinggi</div><div class="mc-val val-red">184/80</div><div class="mc-sub">17 Juni — KRISIS</div></div>
+    <div class="mc"><div class="mc-label">Terendah Sore</div><div class="mc-val val-green">136/59</div><div class="mc-sub">8 Juni</div></div>
+  </div>
+  <div class="sec">Tren Tensi Sepanjang Juni</div>
+  <div class="card">
+    <div class="legend" style="padding:12px 16px 0">
+      <span><span class="leg-dot" style="background:#378ADD"></span>Tensi pagi</span>
+      <span><span class="leg-dot" style="background:#E24B4A"></span>Tensi sore</span>
+    </div>
+    <div class="chart-wrap" style="height:220px;padding:8px 16px 16px"><canvas id="cTensi" role="img" aria-label="Tren tensi pagi dan sore Juni 2026">Rata-rata pagi 152, sore 159, puncak 184 pada 17 Juni.</canvas></div>
+  </div>
+  <div class="sec">History Pelanggaran Tensi</div>
+  <div class="card">
+    <table class="vtable">
+      <tr class="vrow-warn"><td class="vd">3 Juni sore</td><td class="vt">169/80 — Stage 2. Makan malam ganda (nasi berkat + lontong sate ayam) = beban natrium tinggi dalam 2 jam.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">9 Juni sore</td><td class="vt">171/76 — Melewati batas lapor 170. Hari cek lab (puasa pagi, obat pagi digeser ke siang) — pola gangguan jadwal obat → tensi naik sudah terlihat di sini.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">17 Juni pagi</td><td class="vt">178/78 — Sangat tinggi. Hari ke-2 puasa, Amlodipin pagi di-skip. Gym tetap dilakukan (pelanggaran protokol &gt;170). Pukul 09.00 masih 172/76.</td></tr>
+      <tr class="vrow-kritis"><td class="vd">17 Juni sore</td><td class="vt">184/80 — KRISIS (&gt;180). Wajib IGD menurut protokol, tidak dijalankan. Kejadian tensi tertinggi dalam 2 bulan terakhir.</td></tr>
+      <tr class="vrow-warn"><td class="vd">16 & 18 Juni</td><td class="vt">161/78 dan 160/70 — Stage 2 mengapit hari krisis. Seluruh awal periode puasa berada di zona tinggi.</td></tr>
+      <tr class="vrow-warn"><td class="vd">22 Juni</td><td class="vt">Pagi 160/70, sore 168/75 — Stage 2 sepanjang hari. Masih periode puasa dengan jadwal obat tidak standar.</td></tr>
+      <tr class="vrow-warn"><td class="vd">24–25 Juni</td><td class="vt">Sore 162/73 dan 165/75 — Stage 2 berlanjut hingga akhir periode puasa.</td></tr>
+      <tr class="vrow-warn"><td class="vd">26 Juni sore</td><td class="vt">167/78 — Stage 2. Docang + opor ayam (natrium + santan). Puasa selesai tapi pola makan langsung longgar.</td></tr>
+      <tr class="vrow-ok"><td class="vd">8 & 19 Juni</td><td class="vt">136/59 dan 137/63 — DUA HARI TERBAIK. Keduanya: obat pagi tepat waktu + menu sederhana. 19 Juni bahkan hari gym. Bukti sistem bekerja saat dijalankan.</td></tr>
+    </table>
+  </div>
+  <div class="alert alert-info" style="margin-top:14px"><strong>Temuan Kunci Juni:</strong> 8 dari 12 hari dengan tensi sore ≥160 terjadi pada periode puasa 16–25 Juni, saat Amlodipin pagi di-skip/digeser. Korelasi ini sangat kuat: gangguan jadwal obat = pemicu utama pemburukan tensi Juni, bukan semata pola makan. Solusinya ada di protokol medis (Prioritas 1 Rekomendasi), bukan hanya disiplin diet.</div>
+  <div class="sec">Rekomendasi</div>
+  <div class="card"><div class="card-body"><ul class="rec-list">
+    <li><span class="rn">1.</span>Konsultasi dokter awal Juli (wajib): bahas kejadian 184/80, jadwal Amlodipin saat puasa, dan kemungkinan evaluasi dosis. Bawa data lengkap Juni.</li>
+    <li><span class="rn">2.</span>Protokol krisis ditegakkan tanpa kompromi: &gt;180 = IGD segera. Caregiver diberi wewenang penuh mengeksekusi.</li>
+    <li><span class="rn">3.</span>Kurangi natrium harian: sambel goreng muncul hampir setiap makan malam Juni — ganti sambal segar tanpa terasi/penyedap, maksimal 3×/minggu.</li>
+    <li><span class="rn">4.</span>Replikasi kondisi 2 hari terbaik (8 & 19 Juni): obat tepat waktu + menu sederhana + (19 Juni) gym terkontrol.</li>
+    <li><span class="rn">5.</span>Target Juli: sore avg &lt;150, maksimal 3 hari ≥160, NOL kejadian &gt;180.</li>
+  </ul></div></div>
+</div>
+
+</div><!-- content -->
+</div><!-- main -->
+</div><!-- shell -->
+
+<script>
+function nav(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sb-link').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// Charts
+const gOpts = (yMin, yMax) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } },
+    y: { min: yMin, max: yMax, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } }
+  }
+});
+
+new Chart(document.getElementById('cTensiRing'), {
+  type: 'line',
+  data: {
+    labels: ['3','5','8','12','16','17','19','22','24','26','29','30'],
+    datasets: [
+      { data: [146,159,138,143,147,178,147,160,142,151,147,159], borderColor: '#185FA5', tension: 0.3, pointRadius: 3, fill: false },
+      { data: [169,160,136,145,161,184,137,168,162,167,153,161], borderColor: '#E24B4A', tension: 0.3, pointRadius: 3, fill: false, borderDash: [4,2] }
+    ]
+  },
+  options: gOpts(120, 195)
+});
+
+new Chart(document.getElementById('cCombo'), {
+  type: 'bar',
+  data: {
+    labels: ['GDS avg', 'Kol avg', 'Target GDS', 'Target Kol'],
+    datasets: [{ data: [143, 190, 130, 170], backgroundColor: ['#97C459', '#EF9F27', '#639922', '#97C459'], borderRadius: 4 }]
+  },
+  options: { ...gOpts(0, 260), plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('cGds'), {
+  type: 'line',
+  data: {
+    labels: ['3/6','8/6','12/6','16/6','20/6','24/6','27/6'],
+    datasets: [{
+      data: [166,201,111,122,129,160,110],
+      borderColor: '#639922', backgroundColor: 'rgba(99,153,34,0.07)',
+      tension: 0.3, pointRadius: 5, fill: true, pointBackgroundColor: '#639922', pointBorderColor: '#fff', pointBorderWidth: 2
+    }]
+  },
+  options: gOpts(80, 260)
+});
+
+new Chart(document.getElementById('cChol'), {
+  type: 'line',
+  data: {
+    labels: ['3/6','8/6','12/6','16/6','20/6','24/6','27/6'],
+    datasets: [{
+      data: [218,214,152,208,187,169,181],
+      borderColor: '#EF9F27', backgroundColor: 'rgba(239,159,39,0.07)',
+      tension: 0.3, pointRadius: 5, fill: true, pointBackgroundColor: '#EF9F27', pointBorderColor: '#fff', pointBorderWidth: 2
+    }]
+  },
+  options: gOpts(120, 240)
+});
+
+new Chart(document.getElementById('cTensi'), {
+  type: 'line',
+  data: {
+    labels: ['3','4','5','6','8','9','12','16','17','18','19','20','22','23','24','25','26','27','29','30'],
+    datasets: [
+      { label: 'Pagi', data: [146,153,159,156,138,null,143,147,178,156,147,146,160,152,142,150,151,153,147,159], borderColor: '#185FA5', tension: 0.3, pointRadius: 3, fill: false },
+      { label: 'Sore', data: [169,151,160,151,136,171,145,161,184,160,137,160,168,152,162,165,167,158,153,161], borderColor: '#E24B4A', tension: 0.3, pointRadius: 3, fill: false, borderDash: [5,3] }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 9 }, maxTicksLimit: 12 } },
+      y: { min: 120, max: 195, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } }
+    }
+  }
+});
+
+// ═══ CHART PERBANDINGAN ═══
+new Chart(document.getElementById('cBanding'), {
+  type: 'bar',
+  data: {
+    labels: ['GDS avg', 'Kolesterol avg', 'Tensi Pagi avg', 'Tensi Sore avg'],
+    datasets: [
+      { label: 'Mei', data: [189,186,148,157], backgroundColor: '#B5B5AD', borderRadius: 4 },
+      { label: 'Juni', data: [143,190,152,159], backgroundColor: '#185FA5', borderRadius: 4 }
+    ]
+  },
+  options: { ...gOpts(0, 220), plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('cBanding2'), {
+  type: 'bar',
+  data: {
+    labels: ['Sesi Gym', 'Pelanggaran Diet', 'Hari Sore ≥160'],
+    datasets: [
+      { label: 'Mei', data: [6,14,9], backgroundColor: '#B5B5AD', borderRadius: 4 },
+      { label: 'Juni', data: [6,11,12], backgroundColor: '#185FA5', borderRadius: 4 }
+    ]
+  },
+  options: { ...gOpts(0, 16), plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('cBanding3'), {
+  type: 'bar',
+  data: {
+    labels: ['Mei (8 ukur)', 'Juni (7 ukur)'],
+    datasets: [
+      { label: 'Normal <130', data: [1,4], backgroundColor: '#97C459', borderRadius: 4 },
+      { label: '130–200', data: [3,2], backgroundColor: '#FAC775', borderRadius: 4 },
+      { label: '>200', data: [4,1], backgroundColor: '#E24B4A', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } },
+      y: { stacked: true, min: 0, max: 9, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#888', font: { size: 10 } } }
+    }
+  }
+});
+
+// ═══ HEATMAP DATA — JUNI 2026 ═══
+const hmData = {
+  1:  { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  2:  { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  3:  { cls: 'hm-bad',    label: 'Pelanggaran',  tip: 'GDS 166 · Chol 218 · Ayam goreng + makan malam ganda (berkat + lontong sate) · Tensi sore 169' },
+  4:  { cls: 'hm-warn',   label: 'Ringan',       tip: 'Nasi prasmanan kondangan + dendeng otot · Siang ubi+telur (bagus)' },
+  5:  { cls: 'hm-warn',   label: 'Ringan',       tip: 'Nasi ayam penyet · Ikan pindang malam · Tensi sore 160/79' },
+  6:  { cls: 'hm-kritis', label: 'Kritis',       tip: 'MIE GORENG + EMPAL + KERUPUK di acara ngobeng makam buyut Trusmi' },
+  7:  { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  8:  { cls: 'hm-bad',    label: 'Pelanggaran',  tip: 'GDS 201 · Chol 214 · Tahu sumedang + lontong · Sarapan ganda' },
+  9:  { cls: 'hm-warn',   label: 'Ringan',       tip: 'Puasa cek lab · Obat pagi digeser siang · Tensi sore 171/76' },
+  10: { cls: 'hm-luar',   label: 'Luar kota',    tip: 'Luar kota — Bandung bersama Bu Alega' },
+  11: { cls: 'hm-luar',   label: 'Luar kota',    tip: 'Luar kota — Tasik (takziah mertua Bu Ike)' },
+  12: { cls: 'hm-kritis', label: 'Kritis',       tip: 'GDS 111 ✓ Chol 152 ✓ pagi TAPI mie koclok siang — capaian terbaik dipertaruhkan' },
+  13: { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  14: { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  15: { cls: 'hm-luar',   label: 'Luar kota',    tip: 'Luar kota — Pekalongan' },
+  16: { cls: 'hm-warn',   label: 'Ringan',       tip: 'Mulai puasa · Serabi blondo saat buka · Obat pagi & siang di-skip · GDS 122 Chol 208' },
+  17: { cls: 'hm-kritis', label: 'Kritis',       tip: 'KRISIS TENSI: pagi 178 → gym (pelanggaran) → sore 184/80 · Puasa, Amlodipin di-skip' },
+  18: { cls: 'hm-ok',     label: 'Baik',         tip: 'Puasa · Buka: nasi + rujak pecak · Tensi masih 160 sore' },
+  19: { cls: 'hm-good',   label: 'Sangat baik',  tip: 'GYM ✓ · Buka: nasi, sambel godog, sate kentang · Tensi sore 137/63 — TERBAIK JUNI' },
+  20: { cls: 'hm-ok',     label: 'Baik',         tip: 'GDS 129 · Chol 187 · Buka: nasi, sate kentang, pepes ikan' },
+  21: { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  22: { cls: 'hm-warn',   label: 'Ringan',       tip: 'GYM · Puasa · Tensi pagi 160, sore 168 — jadwal obat masih tidak standar' },
+  23: { cls: 'hm-ok',     label: 'Baik',         tip: 'Puasa · Buka: nasi, sambel godog, tahu, sate kentang, mangga' },
+  24: { cls: 'hm-ok',     label: 'Baik',         tip: 'GYM · Puasa · GDS 160, Chol 169 · Buka: rujak pecak + kesemek' },
+  25: { cls: 'hm-warn',   label: 'Ringan',       tip: 'Puasa · Buka: nasi sambel godog cucut · Tensi sore 165/75' },
+  26: { cls: 'hm-kritis', label: 'Kritis',       tip: 'GYM pagi tapi: bubur+sambel godog, DOCANG, lalu OPOR AYAM malam · Tensi sore 167' },
+  27: { cls: 'hm-kritis', label: 'Kritis',       tip: 'GDS 110 ✓ TAPI nasi uduk (santan) + CECEK masak putih malam = pantangan ginjal' },
+  28: { cls: 'hm-none',   label: '—',            tip: 'Tidak ada data' },
+  29: { cls: 'hm-kritis', label: 'Kritis',       tip: 'GYM pagi tapi GEPUK PARU siang = jeroan, pantangan keras ginjal + kolesterol' },
+  30: { cls: 'hm-bad',    label: 'Pelanggaran',  tip: 'OPOR AYAM (kedua kali dalam 5 hari) + pisang goreng sarapan · Tensi sore 161' },
+};
+
+const detailMap = {
+  3:  { meals: ['Sarapan: nasi + ayam goreng','Makan siang: rujak uleg','Makan malam 15.30: nasi berkat dari masjid (terlalu awal)','Makan malam 17.30: lontong + sate ayam (makan malam GANDA)'], note: 'GDS 166 · Chol 218 · Tensi sore 169/80 — Makan malam ganda dengan natrium tinggi. Pola nasi berkat terlalu awal berulang dari Mei.', status: 'bad' },
+  4:  { meals: ['Sarapan: nasi berkat','Sarapan kedua 10.00: nasi prasmanan di kondangan (lauk macam-macam, tak terkontrol)','Makan siang: ubi ungu dan telur (bagus!)','Makan malam: nasi + dendeng otot'], note: 'Acara sosial (kondangan) kembali menjadi sumber makanan tak terkontrol. Dendeng otot = daging olahan tinggi natrium. Namun siang ubi+telur positif.', status: 'warn' },
+  6:  { meals: ['Sarapan 09.00: nasi, MIE GORENG, EMPAL, KERUPUK — di acara ngobeng makam buyut Trusmi','Makan siang: rujak uleg','Makan malam: nasi, iwak cucut, sate kentang'], note: 'Pelanggaran acara sosial paling berat Juni. Mie + empal (daging berlemak) + kerupuk. GDS 201 dan Chol 214 dua hari kemudian. Protokol bekal dari rumah belum dijalankan.', status: 'kritis' },
+  8:  { meals: ['Sarapan: tahu sumedang + lontong','Sarapan kedua 10.00: nasi berkat, daging secuil, tempe, sambel goreng, cemplung','Makan siang: telur rebus saja (masih kenyang)','Makan malam: nasi jamblang, iwak pe, sambel goreng, sate kentang'], note: 'GDS 201 (satu-satunya >200 di Juni) · Chol 214 — Dampak akumulasi mie goreng 6 Juni + sarapan ganda gorengan. Tensi hari ini justru terbaik (138/136) karena obat tepat waktu.', status: 'bad' },
+  12: { meals: ['Sarapan: pisang goreng + telur rebus','Makan siang: MIE KOCLOK','Makan malam: nasi + rujak pecak'], note: 'GDS 111 dan Chol 152 pagi ini — TERBAIK. Tapi mie koclok siang (pelanggaran paling konsisten lintas bulan) langsung mempertaruhkan capaian tersebut.', status: 'kritis' },
+  16: { meals: ['Puasa penuh — mulai periode puasa','Buka: nasi, rujak pecak, sate kentang, sambel goreng','Cemilan buka: SERABI BLONDO (santan + gula)','Obat pagi & siang DI-SKIP karena puasa'], note: 'GDS 122 (diukur sore, saat puasa) · Chol 208 · Tensi sore 161/78. Titik awal masalah: Amlodipin pagi di-skip tanpa protokol dokter — tensi mulai naik dari sini.', status: 'warn' },
+  17: { meals: ['Puasa hari ke-2','06.00: Tensi 178/78 → GYM IBR TETAP DILAKUKAN (pelanggaran protokol >170)','09.00: Tensi 172/76','Buka: nasi, sayur sambel godog, iwak pe, mangga','17.30: Tensi 184/80 — KRISIS'], note: 'HARI PALING KRITIS JUNI. Tensi menembus ambang krisis 180. Protokol IGD tidak dijalankan. Kombinasi: puasa + Amlodipin di-skip + gym saat tensi tinggi.', status: 'kritis' },
+  19: { meals: ['GYM IBR pagi (tensi pagi 147 — aman)','Buka: nasi, sambel godog, sate kentang','Tensi sore 137/63 — TERBAIK JUNI'], note: 'HARI TERBAIK JUNI. Bukti sistem bekerja: tensi awal terkendali + gym + menu buka sederhana = tensi sore 137. Kondisi ini yang harus direplikasi.', status: 'good' },
+  24: { meals: ['Puasa · GYM IBR pagi (tensi 142 — aman)','Buka: nasi, rujak pecak, sate kentang, buah kesemek','GDS 160 · Chol 169 (diukur sore)'], note: 'Hari puasa dengan eksekusi baik. Chol 169 menyentuh target. GDS 160 sedikit naik — kemungkinan porsi buka + buah manis berturut-turut.', status: 'ok' },
+  26: { meals: ['GYM IBR pagi','Sarapan: bubur + sambel godog','Sarapan kedua 10.00: DOCANG','Makan siang: rujak uleg','Makan malam: nasi + OPOR AYAM'], note: 'Pola "pelonggaran pasca-puasa" dimulai: docang (santan) + opor ayam (santan kental) dalam satu hari. Tensi sore 167/78. Gym pagi tidak menyelamatkan hari dengan asupan seperti ini.', status: 'kritis' },
+  27: { meals: ['Sarapan: NASI UDUK (santan) + telur','Makan malam 16.00 (terlalu awal): nasi + CECEK MASAK PUTIH'], note: 'GDS 110 (terendah Juni!) tapi cecek = jeroan/kikil = pantangan keras ginjal yang sudah diperingatkan sejak Mei. Fosfor tinggi membebani ginjal langsung.', status: 'kritis' },
+  29: { meals: ['GYM IBR pagi (tensi 147 — aman)','Sarapan: telur rebus + pisang goreng','Makan siang: nasi + GEPUK PARU','Makan malam: nasi + rujak pecak'], note: 'Gepuk paru = jeroan, pantangan keras ginjal + kolesterol. Pola pelanggaran akhir bulan berlanjut — 4 hari kritis dalam 5 hari terakhir Juni.', status: 'kritis' },
+  30: { meals: ['Sarapan: telur rebus + pisang goreng','Makan malam: nasi, tahu, OPOR AYAM (kedua kali dalam 5 hari)'], note: 'Menutup Juni dengan santan kental lagi. Tensi sore 161/64. Kolesterol awal Juli berisiko naik — pengukuran berikutnya akan merefleksikan 5 hari terakhir ini.', status: 'bad' },
+};
+
+// Build heatmap — Juni 2026 (30 hari, 1 Juni = Senin)
+const grid = document.getElementById('hmGrid');
+
+const dateLabel = document.createElement('div');
+dateLabel.className = 'hm-label';
+dateLabel.textContent = 'Tanggal';
+grid.appendChild(dateLabel);
+
+for (let d = 1; d <= 30; d++) {
+  const info = hmData[d] || { cls: 'hm-none', label: '—', tip: 'Tidak ada data' };
+  const cell = document.createElement('div');
+  cell.className = 'hm-cell ' + info.cls;
+  cell.textContent = d;
+  cell.title = info.tip;
+  const tip = document.createElement('div');
+  tip.className = 'hm-tip';
+  tip.textContent = d + ' Juni: ' + info.tip;
+  cell.appendChild(tip);
+  cell.addEventListener('click', () => showDetail(d, info));
+  cell.style.cursor = 'pointer';
+  grid.appendChild(cell);
+}
+
+// Day labels row
+const dayLabel = document.createElement('div');
+dayLabel.className = 'hm-label';
+dayLabel.textContent = 'Hari';
+grid.appendChild(dayLabel);
+const week = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+for (let d = 1; d <= 30; d++) {
+  const c = document.createElement('div');
+  c.className = 'hm-cell';
+  c.style.height = '18px';
+  c.style.fontSize = '9px';
+  c.style.background = 'var(--bg3)';
+  c.style.color = 'var(--text3)';
+  c.style.borderRadius = '3px';
+  c.textContent = week[(d - 1) % 7];
+  grid.appendChild(c);
+}
+
+function showDetail(d, info) {
+  const det = detailMap[d];
+  const el = document.getElementById('hmDetail');
+  let html = '<div class="card-head">' + d + ' Juni 2026 — ' + info.label + '</div><div class="card-body">';
+  if (det) {
+    html += '<div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px">Aktivitas & Menu Hari Ini</div>';
+    html += '<ul style="list-style:none;margin-bottom:12px">';
+    det.meals.forEach(m => {
+      html += '<li style="font-size:13px;padding:4px 0;border-bottom:1px solid var(--border);display:flex;gap:8px"><span style="color:var(--text3)">•</span>' + m + '</li>';
+    });
+    html += '</ul>';
+    const noteColor = det.status === 'kritis' ? 'var(--red-text)' : det.status === 'bad' ? 'var(--amber-text)' : det.status === 'good' ? 'var(--green-text)' : 'var(--text2)';
+    const noteBg = det.status === 'kritis' ? 'var(--red-bg)' : det.status === 'bad' ? 'var(--amber-bg)' : det.status === 'good' ? 'var(--green-bg)' : 'var(--bg2)';
+    html += '<div style="background:' + noteBg + ';color:' + noteColor + ';padding:8px 12px;border-radius:6px;font-size:12px;line-height:1.6">' + det.note + '</div>';
+  } else {
+    html += '<p style="font-size:13px;color:var(--text3)">' + info.tip + '</p>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>
